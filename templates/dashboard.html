@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+{% block title %}Tableau de Bord{% endblock %}
+{% block topbar_title %}Tableau de Bord{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── STAT SUMMARY ─────────────────────────────────────── -->
+<div class="stats-grid stagger">
+
+  <div class="stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-green">🌱</div>
+    <div>
+      <div class="stat-label">Humidité Sol</div>
+      <div class="stat-value" id="stat-moisture">–</div>
+    </div>
+  </div>
+
+  <div class="stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-neutral" style="background:#fffbeb;border-color:#fde68a">💡</div>
+    <div>
+      <div class="stat-label">Luminosité</div>
+      <div class="stat-value" id="stat-light">–</div>
+    </div>
+  </div>
+
+  <div class="stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-neutral">🗑️</div>
+    <div>
+      <div class="stat-label">Déchets</div>
+      <div class="stat-value" id="stat-trash">–</div>
+    </div>
+  </div>
+
+  <div class="stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-red">🌫️</div>
+    <div>
+      <div class="stat-label">Qualité Air</div>
+      <div class="stat-value" id="stat-air">–</div>
+    </div>
+  </div>
+
+  <div class="stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-blue">💧</div>
+    <div>
+      <div class="stat-label">pH Eau</div>
+      <div class="stat-value" id="stat-ph">–</div>
+    </div>
+  </div>
+
+  <div class="stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-green">🚶</div>
+    <div>
+      <div class="stat-label">Mouvement</div>
+      <div class="stat-value" id="stat-motion" style="font-size:0.95rem">–</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── SENSOR CARDS ─────────────────────────────────────── -->
+<div class="section-header">
+  <span class="section-label">Capteurs IoT – Temps Réel</span>
+  <div class="section-divider"></div>
+  <span class="section-label" style="font-size:0.6rem;color:var(--g-500)">
+    <i class="bi bi-arrow-repeat" style="margin-right:4px"></i>Rafraîchissement toutes les 5s
+  </span>
+</div>
+
+<div class="sensors-grid stagger">
+
+  <div class="sensor-card animate-fade-up" id="card-soil">
+    <div class="sensor-row1">
+      <div class="sensor-emoji-wrap">🌱</div>
+      <span class="sensor-status-chip chip-neutral" id="badge-soil">–</span>
+    </div>
+    <div class="sensor-val" id="val-soil">–</div>
+    <div class="sensor-unit">% humidité</div>
+    <div class="sensor-name">Humidité Sol</div>
+    <div class="sensor-progress">
+      <div class="sensor-progress-fill" id="bar-soil" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="sensor-card animate-fade-up" id="card-light">
+    <div class="sensor-row1">
+      <div class="sensor-emoji-wrap">💡</div>
+      <span class="sensor-status-chip chip-neutral" id="badge-light">–</span>
+    </div>
+    <div class="sensor-val" id="val-light">–</div>
+    <div class="sensor-unit">lux (LDR)</div>
+    <div class="sensor-name">Luminosité</div>
+    <div class="sensor-progress">
+      <div class="sensor-progress-fill" id="bar-light" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="sensor-card animate-fade-up" id="card-motion">
+    <div class="sensor-row1">
+      <div class="sensor-emoji-wrap">🚶</div>
+      <span class="sensor-status-chip chip-neutral" id="badge-motion">–</span>
+    </div>
+    <div class="sensor-val" id="val-motion" style="font-size:1.2rem;padding-top:4px">–</div>
+    <div class="sensor-unit">Capteur PIR</div>
+    <div class="sensor-name">Détection Mouvement</div>
+    <div class="sensor-progress">
+      <div class="sensor-progress-fill" id="bar-motion" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="sensor-card animate-fade-up" id="card-trash">
+    <div class="sensor-row1">
+      <div class="sensor-emoji-wrap">🗑️</div>
+      <span class="sensor-status-chip chip-neutral" id="badge-trash">–</span>
+    </div>
+    <div class="sensor-val" id="val-trash">–</div>
+    <div class="sensor-unit">% remplissage</div>
+    <div class="sensor-name">Niveau Déchets</div>
+    <div class="sensor-progress">
+      <div class="sensor-progress-fill" id="bar-trash" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="sensor-card animate-fade-up" id="card-air">
+    <div class="sensor-row1">
+      <div class="sensor-emoji-wrap">🌫️</div>
+      <span class="sensor-status-chip chip-neutral" id="badge-air">–</span>
+    </div>
+    <div class="sensor-val" id="val-air">–</div>
+    <div class="sensor-unit">ppm (MQ-135)</div>
+    <div class="sensor-name">Qualité de l'Air</div>
+    <div class="sensor-progress">
+      <div class="sensor-progress-fill" id="bar-air" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="sensor-card animate-fade-up" id="card-ph">
+    <div class="sensor-row1">
+      <div class="sensor-emoji-wrap">💧</div>
+      <span class="sensor-status-chip chip-neutral" id="badge-ph">–</span>
+    </div>
+    <div class="sensor-val" id="val-ph">–</div>
+    <div class="sensor-unit">pH</div>
+    <div class="sensor-name">pH de l'Eau</div>
+    <div class="sensor-progress">
+      <div class="sensor-progress-fill" id="bar-ph" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="sensor-card animate-fade-up" id="card-turb">
+    <div class="sensor-row1">
+      <div class="sensor-emoji-wrap">🔬</div>
+      <span class="sensor-status-chip chip-neutral" id="badge-turb">–</span>
+    </div>
+    <div class="sensor-val" id="val-turb">–</div>
+    <div class="sensor-unit">NTU turbidité</div>
+    <div class="sensor-name">Turbidité Eau</div>
+    <div class="sensor-progress">
+      <div class="sensor-progress-fill" id="bar-turb" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="sensor-card animate-fade-up" id="card-wtemp">
+    <div class="sensor-row1">
+      <div class="sensor-emoji-wrap">🌡️</div>
+      <span class="sensor-status-chip chip-neutral" id="badge-wtemp">–</span>
+    </div>
+    <div class="sensor-val" id="val-wtemp">–</div>
+    <div class="sensor-unit">°C</div>
+    <div class="sensor-name">Température Eau</div>
+    <div class="sensor-progress">
+      <div class="sensor-progress-fill" id="bar-wtemp" style="width:0%"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── CHARTS ───────────────────────────────────────────── -->
+<div class="section-header" style="margin-top:8px">
+  <span class="section-label">Historique & Graphiques</span>
+  <div class="section-divider"></div>
+</div>
+
+<div class="charts-grid">
+
+  <div class="chart-card animate-fade-up" style="animation-delay:0.05s">
+    <div class="chart-card-header">
+      <div class="chart-dot" style="background:#e5364a"></div>
+      <span class="chart-title-text">Qualité de l'Air (ppm)</span>
+    </div>
+    <canvas id="chart-air" height="140"></canvas>
+  </div>
+
+  <div class="chart-card animate-fade-up" style="animation-delay:0.1s">
+    <div class="chart-card-header">
+      <div class="chart-dot" style="background:#0e7fc2"></div>
+      <span class="chart-title-text">pH de l'Eau</span>
+    </div>
+    <canvas id="chart-ph" height="140"></canvas>
+  </div>
+
+  <div class="chart-card animate-fade-up" style="animation-delay:0.15s">
+    <div class="chart-card-header">
+      <div class="chart-dot" style="background:#28a05e"></div>
+      <span class="chart-title-text">Humidité Sol (%)</span>
+    </div>
+    <canvas id="chart-soil" height="140"></canvas>
+  </div>
+
+  <div class="chart-card animate-fade-up" style="animation-delay:0.2s">
+    <div class="chart-card-header">
+      <div class="chart-dot" style="background:#e9900a"></div>
+      <span class="chart-title-text">Niveau Déchets (%)</span>
+    </div>
+    <canvas id="chart-trash" height="140"></canvas>
+  </div>
+
+  <div class="chart-card animate-fade-up" style="animation-delay:0.25s">
+    <div class="chart-card-header">
+      <div class="chart-dot" style="background:#4aba7e"></div>
+      <span class="chart-title-text">Turbidité (NTU)</span>
+    </div>
+    <canvas id="chart-turb" height="140"></canvas>
+  </div>
+
+  <div class="chart-card animate-fade-up" style="animation-delay:0.3s">
+    <div class="chart-card-header">
+      <div class="chart-dot" style="background:#8b5cf6"></div>
+      <span class="chart-title-text">Température Eau (°C)</span>
+    </div>
+    <canvas id="chart-wtemp" height="140"></canvas>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Chart.js global defaults ─────────────────────────
+Chart.defaults.color           = '#8dada0';
+Chart.defaults.borderColor     = '#eef2f0';
+Chart.defaults.font.family     = "'DM Mono', monospace";
+Chart.defaults.font.size       = 10;
+Chart.defaults.plugins.legend.display = false;
+Chart.defaults.plugins.tooltip.backgroundColor = '#1a302a';
+Chart.defaults.plugins.tooltip.titleColor = '#b8e8cb';
+Chart.defaults.plugins.tooltip.bodyColor  = '#c8dfe0';
+Chart.defaults.plugins.tooltip.padding    = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 8;
+Chart.defaults.plugins.tooltip.displayColors = false;
+
+function makeChart(id, color, yMin, yMax) {
+  const ctx = document.getElementById(id).getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 180);
+  grad.addColorStop(0, color + '28');
+  grad.addColorStop(1, color + '00');
+  return new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [{
+        data: [],
+        borderColor: color,
+        backgroundColor: grad,
+        borderWidth: 1.8,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBackgroundColor: color,
+        tension: 0.4,
+        fill: true,
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 350, easing: 'easeOutCubic' },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { maxTicksLimit: 5, maxRotation: 0 }
+        },
+        y: {
+          min: yMin, max: yMax,
+          grid: { color: '#eef2f0' },
+          ticks: { maxTicksLimit: 4 }
+        }
+      },
+      plugins: {
+        tooltip: { mode: 'index', intersect: false }
+      }
+    }
+  });
+}
+
+const charts = {
+  air:   makeChart('chart-air',   '#e5364a', 0,    2600),
+  ph:    makeChart('chart-ph',    '#0e7fc2', 4,    11),
+  soil:  makeChart('chart-soil',  '#28a05e', 0,    100),
+  trash: makeChart('chart-trash', '#e9900a', 0,    100),
+  turb:  makeChart('chart-turb',  '#4aba7e', 0,    260),
+  wtemp: makeChart('chart-wtemp', '#8b5cf6', 0,    50),
+};
+
+function pushChart(chart, label, val, max) {
+  chart.data.labels.push(label);
+  chart.data.datasets[0].data.push(val);
+  if (chart.data.labels.length > max) {
+    chart.data.labels.shift();
+    chart.data.datasets[0].data.shift();
+  }
+  chart.update('quiet');
+}
+
+// ── Sensor card update helpers ───────────────────────
+function chipClass(statusCls) {
+  return { success:'chip-success', warning:'chip-warning', danger:'chip-danger' }[statusCls] || 'chip-neutral';
+}
+function cardVariant(statusCls) {
+  return { warning:'is-warning', danger:'is-danger' }[statusCls] || '';
+}
+function barVariant(statusCls) {
+  return { warning:'progress-warning', danger:'progress-danger' }[statusCls] || '';
+}
+
+function updateCard(cardId, badgeId, valId, barId, value, statusCls, statusLabel, pct) {
+  const card  = document.getElementById(cardId);
+  const badge = document.getElementById(badgeId);
+  const val   = document.getElementById(valId);
+  const bar   = document.getElementById(barId);
+
+  // Animate value change
+  const old = parseFloat(val.textContent);
+  val.textContent = value;
+  if (!isNaN(old)) {
+    val.style.transition = 'color 0.3s';
+    val.style.color = parseFloat(value) > old ? '#e5364a' : '#28a05e';
+    setTimeout(() => { val.style.color = ''; }, 600);
+  }
+
+  badge.className = 'sensor-status-chip ' + chipClass(statusCls);
+  badge.textContent = statusLabel;
+
+  // Card border variant
+  card.className = 'sensor-card ' + cardVariant(statusCls);
+
+  bar.style.width = Math.min(100, Math.max(0, pct)) + '%';
+  bar.className = 'sensor-progress-fill ' + barVariant(statusCls);
+}
+
+// ── Fetch sensors every 5s ───────────────────────────
+function fetchSensors() {
+  fetch('/api/sensors')
+    .then(r => r.json())
+    .then(({ sensors: s, statuses: st, alert_count }) => {
+      const ts = new Date(s.timestamp).toLocaleTimeString('fr-FR');
+
+      // Stat row
+      document.getElementById('stat-moisture').textContent = s.soil_moisture + ' %';
+      document.getElementById('stat-light').textContent    = s.light_level + ' lx';
+      document.getElementById('stat-trash').textContent    = s.trash_level + ' %';
+      document.getElementById('stat-air').textContent      = s.air_quality + ' ppm';
+      document.getElementById('stat-ph').textContent       = s.water_ph;
+      document.getElementById('stat-motion').textContent   = s.motion ? '✅ Détecté' : '⚪ Aucun';
+
+      // Cards (value, statusCls, label, progressPct)
+      updateCard('card-soil',  'badge-soil',  'val-soil',  'bar-soil',  s.soil_moisture,   st.soil_moisture.class,   st.soil_moisture.label,   s.soil_moisture);
+      updateCard('card-light', 'badge-light', 'val-light', 'bar-light', s.light_level,     st.light_level.class,     st.light_level.label,     s.light_level / 10);
+      updateCard('card-trash', 'badge-trash', 'val-trash', 'bar-trash', s.trash_level,     st.trash_level.class,     st.trash_level.label,     s.trash_level);
+      updateCard('card-air',   'badge-air',   'val-air',   'bar-air',   s.air_quality,     st.air_quality.class,     st.air_quality.label,     s.air_quality / 25);
+      updateCard('card-ph',    'badge-ph',    'val-ph',    'bar-ph',    s.water_ph,        st.water_ph.class,        st.water_ph.label,        s.water_ph * 7);
+      updateCard('card-turb',  'badge-turb',  'val-turb',  'bar-turb',  s.water_turbidity, st.water_turbidity.class, st.water_turbidity.label, s.water_turbidity / 2.5);
+      updateCard('card-wtemp', 'badge-wtemp', 'val-wtemp', 'bar-wtemp', s.water_temp,      st.water_temp.class,      st.water_temp.label,      s.water_temp * 2.5);
+
+      // Motion card special
+      const mc = document.getElementById('card-motion');
+      const mv = document.getElementById('val-motion');
+      const mb = document.getElementById('badge-motion');
+      mc.className = 'sensor-card ' + (s.motion ? 'is-warning' : '');
+      mb.className = 'sensor-status-chip ' + (s.motion ? 'chip-warning' : 'chip-success');
+      mb.textContent = s.motion ? 'Détecté' : 'Aucun';
+      mv.textContent = s.motion ? '🚶 Actif' : '😴 Inactif';
+      document.getElementById('bar-motion').style.width = (s.motion ? 100 : 5) + '%';
+      document.getElementById('bar-motion').className = 'sensor-progress-fill ' + (s.motion ? 'progress-warning' : '');
+
+      // Charts
+      pushChart(charts.air,   ts, s.air_quality,    40);
+      pushChart(charts.ph,    ts, s.water_ph,       40);
+      pushChart(charts.soil,  ts, s.soil_moisture,  40);
+      pushChart(charts.trash, ts, s.trash_level,    40);
+      pushChart(charts.turb,  ts, s.water_turbidity,40);
+      pushChart(charts.wtemp, ts, s.water_temp,     40);
+
+      // Nav alert badge
+      const navBadge = document.querySelector('.nav-badge');
+      if (alert_count > 0) {
+        if (!navBadge) {
+          const link = document.querySelector('a[href="/alerts"] .bi');
+          const span = document.createElement('span');
+          span.className = 'nav-badge';
+          span.textContent = alert_count;
+          link?.closest('a')?.appendChild(span);
+        } else {
+          navBadge.textContent = alert_count;
+        }
+      } else if (navBadge) {
+        navBadge.remove();
+      }
+    })
+    .catch(console.error);
+}
+
+// ── Pre-load historical data ─────────────────────────
+fetch('/api/history?n=30')
+  .then(r => r.json())
+  .then(rows => {
+    rows.forEach(row => {
+      const ts = new Date(row.timestamp).toLocaleTimeString('fr-FR');
+      pushChart(charts.air,   ts, row.air_quality,    40);
+      pushChart(charts.ph,    ts, row.water_ph,       40);
+      pushChart(charts.soil,  ts, row.soil_moisture,  40);
+      pushChart(charts.trash, ts, row.trash_level,    40);
+      pushChart(charts.turb,  ts, row.water_turbidity,40);
+      pushChart(charts.wtemp, ts, row.water_temp,     40);
+    });
+  });
+
+fetchSensors();
+setInterval(fetchSensors, 5000);
+</script>
+{% endblock %}

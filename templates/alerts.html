@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% set active_page = "alerts" %}
+{% block title %}Alertes{% endblock %}
+{% block topbar_title %}Centre d'Alertes{% endblock %}
+
+{% block content %}
+
+{% set danger_count  = alerts | selectattr("severity","equalto","danger")  | list | length %}
+{% set warn_count    = alerts | selectattr("severity","equalto","warning") | list | length %}
+{% set open_count    = alerts | rejectattr("resolved","equalto",1) | list | length %}
+{% set resolved_count= alerts | selectattr("resolved","equalto",1) | list | length %}
+
+<!-- ── STAT SUMMARY ─────────────────────────────────────── -->
+<div class="alerts-stats stagger">
+
+  <div class="alert-stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-red">🚨</div>
+    <div>
+      <div class="stat-label">Critiques</div>
+      <div class="stat-value color-danger">{{ danger_count }}</div>
+    </div>
+  </div>
+
+  <div class="alert-stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-orange">⚠️</div>
+    <div>
+      <div class="stat-label">Avertissements</div>
+      <div class="stat-value color-warning">{{ warn_count }}</div>
+    </div>
+  </div>
+
+  <div class="alert-stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-blue">📋</div>
+    <div>
+      <div class="stat-label">Non résolues</div>
+      <div class="stat-value">{{ open_count }}</div>
+    </div>
+  </div>
+
+  <div class="alert-stat-card animate-fade-up">
+    <div class="stat-icon-wrap icon-bg-green">✅</div>
+    <div>
+      <div class="stat-label">Résolues</div>
+      <div class="stat-value color-success">{{ resolved_count }}</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── FILTER BAR ───────────────────────────────────────── -->
+<div class="filter-bar" style="margin-bottom:20px">
+  <span class="section-label">Filtrer par</span>
+  <button class="filter-btn active-all" id="btn-all"     onclick="filterAlerts('all')">Toutes</button>
+  <button class="filter-btn"           id="btn-danger"   onclick="filterAlerts('danger')">Critiques</button>
+  <button class="filter-btn"           id="btn-warning"  onclick="filterAlerts('warning')">Avertissements</button>
+  <button class="filter-btn"           id="btn-open"     onclick="filterAlerts('open')">Non résolues</button>
+
+  <div style="margin-left:auto;">
+    <span class="section-label">
+      <i class="bi bi-arrow-clockwise" style="margin-right:4px;color:var(--g-500)"></i>
+      Rafraîchissement auto toutes les 10s
+    </span>
+  </div>
+</div>
+
+<!-- ── ALERT LIST ───────────────────────────────────────── -->
+<div class="alert-list" id="alert-list">
+
+  {% if alerts %}
+    {% for a in alerts %}
+    <div class="alert-item sev-{{ a.severity }} {% if a.resolved %}is-resolved{% endif %}"
+         id="alert-{{ a.id }}"
+         data-severity="{{ a.severity }}"
+         data-resolved="{{ a.resolved }}"
+         style="animation-delay: {{ loop.index0 * 0.04 }}s">
+
+      <div class="alert-icon-wrap ai-{{ a.severity if a.severity else 'info' }}">
+        {% if a.severity == 'danger'  %}🚨
+        {% elif a.severity == 'warning' %}⚠️
+        {% else %}ℹ️{% endif %}
+      </div>
+
+      <div class="alert-body">
+        <div class="alert-msg">{{ a.message }}</div>
+        <div class="alert-meta">
+          <span><i class="bi bi-cpu"></i> {{ a.sensor }}</span>
+          <span><i class="bi bi-hash"></i> {{ a.value }}</span>
+          <span><i class="bi bi-clock"></i> {{ a.timestamp }}</span>
+          {% if a.resolved %}
+          <span style="color:var(--g-500)"><i class="bi bi-check-circle-fill"></i> Résolu</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if not a.resolved %}
+      <button class="btn-resolve" onclick="resolveAlert({{ a.id }})">
+        <i class="bi bi-check-lg" style="margin-right:4px"></i>Résoudre
+      </button>
+      {% endif %}
+
+    </div>
+    {% endfor %}
+
+  {% else %}
+    <div class="empty-state animate-fade-in">
+      <div class="empty-icon">✅</div>
+      <div class="empty-text">Aucune alerte pour le moment</div>
+      <div style="font-size:0.78rem;color:var(--n-400);margin-top:8px;">Tous les capteurs sont dans les normes</div>
+    </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Active filter state ──────────────────────────────
+let currentFilter = 'all';
+
+function filterAlerts(type) {
+  currentFilter = type;
+
+  // Button states
+  document.getElementById('btn-all').className     = 'filter-btn' + (type==='all'     ? ' active-all'    : '');
+  document.getElementById('btn-danger').className  = 'filter-btn' + (type==='danger'  ? ' active-danger'  : '');
+  document.getElementById('btn-warning').className = 'filter-btn' + (type==='warning' ? ' active-warning' : '');
+  document.getElementById('btn-open').className    = 'filter-btn' + (type==='open'    ? ' active-all'    : '');
+
+  document.querySelectorAll('.alert-item').forEach(el => {
+    let show = false;
+    if (type === 'all') show = true;
+    else if (type === 'open')    show = el.dataset.resolved === '0';
+    else if (type === 'danger')  show = el.dataset.severity === 'danger';
+    else if (type === 'warning') show = el.dataset.severity === 'warning';
+    el.style.display = show ? '' : 'none';
+  });
+}
+
+// ── Resolve alert ────────────────────────────────────
+function resolveAlert(id) {
+  fetch('/alerts/resolve/' + id, { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) return;
+      const el = document.getElementById('alert-' + id);
+      el.classList.add('is-resolved');
+      el.dataset.resolved = '1';
+      el.querySelector('.btn-resolve')?.remove();
+      const meta = el.querySelector('.alert-meta');
+      const span = document.createElement('span');
+      span.style.color = 'var(--g-500)';
+      span.innerHTML = '<i class="bi bi-check-circle-fill"></i> Résolu';
+      meta.appendChild(span);
+    });
+}
+
+// ── Auto-refresh badge count ─────────────────────────
+setInterval(() => {
+  fetch('/api/alerts')
+    .then(r => r.json())
+    .then(alerts => {
+      const navBadge = document.querySelector('.nav-badge');
+      if (alerts.length > 0) {
+        if (navBadge) navBadge.textContent = alerts.length;
+      } else if (navBadge) {
+        navBadge.remove();
+      }
+    });
+}, 10000);
+</script>
+{% endblock %}
